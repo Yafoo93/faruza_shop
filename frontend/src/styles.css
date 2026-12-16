@@ -82,12 +82,17 @@ button:disabled {
   color: #f9fafb;
   display: flex;
   flex-direction: column;
-  gap: 30px;
-  justify-content: space-between;
+  gap: 18px;
+  justify-content: flex-start;
+  overflow: hidden;
   padding: 28px;
   position: sticky;
   top: 0;
   height: 100vh;
+}
+
+.sidebar > div:first-child {
+  flex: 0 0 auto;
 }
 
 .sidebar .eyebrow {
@@ -100,8 +105,14 @@ button:disabled {
 
 .side-nav {
   display: grid;
+  align-content: start;
+  flex: 1 1 auto;
   gap: 10px;
-  margin-top: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(134, 239, 172, 0.45) transparent;
 }
 
 .side-nav button {
@@ -122,8 +133,10 @@ button:disabled {
 
 .user-card {
   align-items: center;
+  background: #111827;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
+  flex: 0 0 auto;
   gap: 14px;
   justify-content: space-between;
   padding-top: 20px;
@@ -961,7 +974,13 @@ textarea {
 
   .sidebar {
     height: auto;
+    overflow: visible;
     position: static;
+  }
+
+  .side-nav {
+    overflow: visible;
+    padding-right: 0;
   }
 
   .stat-grid,
@@ -1048,4 +1067,16 @@ textarea {
   .page-header h2 {
     font-size: 25px;
   }
+}
+.scanner-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto;
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.scanner-form label {
+  grid-column: 1 / -1;
+  font-weight: 600;
 }

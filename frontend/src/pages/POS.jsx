@@ -16,6 +16,7 @@ function POS({ user, onSaleCompleted }) {
   const [customers, setCustomers] = useState([]);
   const [cart, setCart] = useState([]);
   const [search, setSearch] = useState("");
+  const [barcode, setBarcode] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [amountPaid, setAmountPaid] = useState("");
   const [customerMode, setCustomerMode] = useState("new");
@@ -109,6 +110,23 @@ function POS({ user, onSaleCompleted }) {
 
       return [...current, { ...product, quantity: 1 }];
     });
+  }
+
+  function handleBarcodeScan(event) {
+    event.preventDefault();
+    const code = barcode.trim().toLowerCase();
+    if (!code) return;
+
+    const product = products.find((item) => String(item.sku || "").trim().toLowerCase() === code);
+    if (!product) {
+      setError(`No active product found for barcode/SKU “${barcode.trim()}”.`);
+    } else if (availableStock(product) <= 0) {
+      setError(`${product.name} is out of stock.`);
+    } else {
+      addToCart(product);
+      setMessage(`${product.name} scanned.`);
+    }
+    setBarcode("");
   }
 
   function updateQuantity(productId, quantity) {
@@ -234,6 +252,19 @@ function POS({ user, onSaleCompleted }) {
 
       <section className="pos-layout">
         <div className="panel">
+          <form className="scanner-form" onSubmit={handleBarcodeScan}>
+            <label htmlFor="barcode-input">Scan barcode or enter SKU</label>
+            <input
+              autoComplete="off"
+              autoFocus
+              id="barcode-input"
+              inputMode="none"
+              placeholder="Scan, then press Enter"
+              value={barcode}
+              onChange={(event) => setBarcode(event.target.value)}
+            />
+            <button className="primary-button" type="submit">Add</button>
+          </form>
           <div className="table-toolbar">
             <div>
               <h3>Products</h3>

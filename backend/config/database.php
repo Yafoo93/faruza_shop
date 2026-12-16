@@ -40,7 +40,8 @@ return [
             'url' => env('DATABASE_URL'),
             'database' => env('DB_DATABASE')
                 ? (
-                    Str::startsWith(env('DB_DATABASE'), ['/', '\\'])
+                    env('DB_DATABASE') === ':memory:'
+                    || Str::startsWith(env('DB_DATABASE'), ['/', '\\'])
                     || preg_match('/^[A-Za-z]:[\/\\\\]/', env('DB_DATABASE'))
                         ? env('DB_DATABASE')
                         : base_path(env('DB_DATABASE'))

@@ -4,6 +4,7 @@ import api from "../services/api";
 function RestockProduct({ user, onRestocked }) {
   const [products, setProducts] = useState([]);
   const [selectedId, setSelectedId] = useState("");
+  const [barcode, setBarcode] = useState("");
   const [quantity, setQuantity] = useState("");
   const [costPrice, setCostPrice] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
@@ -66,6 +67,24 @@ function RestockProduct({ user, onRestocked }) {
     }
   }
 
+  function handleBarcodeScan(event) {
+    event.preventDefault();
+    const code = barcode.trim().toLowerCase();
+    const product = products.find(
+      (item) => String(item.sku || "").trim().toLowerCase() === code
+    );
+
+    if (!product) {
+      setError(`No active product found for barcode/SKU “${barcode.trim()}”.`);
+      setMessage("");
+    } else {
+      setSelectedId(String(product.id));
+      setMessage(`${product.name} loaded into the restock form.`);
+      setError("");
+    }
+    setBarcode("");
+  }
+
   return (
     <div className="page-stack">
       <section className="page-header">
@@ -77,6 +96,18 @@ function RestockProduct({ user, onRestocked }) {
       </section>
 
       <section className="panel restock-layout">
+        <div>
+          <form className="scanner-form" onSubmit={handleBarcodeScan}>
+            <label htmlFor="restock-barcode">Scan product barcode or SKU</label>
+            <input
+              autoComplete="off"
+              id="restock-barcode"
+              placeholder="Scan, then press Enter"
+              value={barcode}
+              onChange={(event) => setBarcode(event.target.value)}
+            />
+            <button className="primary-button" type="submit">Retrieve</button>
+          </form>
         <form className="form-stack" onSubmit={handleRestock}>
           <label>
             Product
@@ -134,6 +165,7 @@ function RestockProduct({ user, onRestocked }) {
             {isSaving ? "Restocking..." : "Save restock"}
           </button>
         </form>
+        </div>
 
         <aside className="restock-summary">
           <h3>Selected product</h3>

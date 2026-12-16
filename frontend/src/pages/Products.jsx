@@ -110,6 +110,17 @@ function ProductList({ user, onProductsChanged }) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  function captureSkuScan(event) {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const scannedSku = event.currentTarget.value.trim();
+    if (scannedSku) {
+      updateForm("sku", scannedSku);
+      setMessage(`Barcode/SKU ${scannedSku} captured. Complete the remaining product details.`);
+      setError("");
+    }
+  }
+
   function resetForm() {
     setForm(emptyProduct);
     setEditingId(null);
@@ -260,11 +271,13 @@ function ProductList({ user, onProductsChanged }) {
               />
             </label>
             <label>
-              SKU / product code
+              SKU / barcode
               <input
+                autoComplete="off"
                 value={form.sku}
                 onChange={(e) => updateForm("sku", e.target.value)}
-                placeholder="ML-500"
+                onKeyDown={captureSkuScan}
+                placeholder="Scan barcode or enter code"
                 required
               />
             </label>

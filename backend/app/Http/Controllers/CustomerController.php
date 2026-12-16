@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
+use App\Models\Sale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -147,14 +148,57 @@ class CustomerController extends Controller
                     ]);
                 }
 
-                $payment = CustomerPayment::create([
-                    'customer_id' => $customer->id,
-                    'sale_id' => $request->input('sale_id'),
-                    'amount' => $amount,
-                    'payment_method' => $request->payment_method,
-                    'notes' => $request->notes,
-                    'received_by' => $request->user()->id,
-                ]);
+                $sales = Sale::where('customer_id', $customer->id)
+                    ->whereIn('payment_status', ['unpaid', 'partial'])
+                    ->where('status', '!=', 'voided')
+                    ->when($request->filled('sale_id'), fn ($query) => $query->whereKey($request->sale_id))
+                    ->oldest()
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($request->filled('sale_id') && $sales->isEmpty()) {
+                    throw ValidationException::withMessages([
+                        'sale_id' => 'The selected sale does not belong to this customer or has no unpaid balance.',
+                    ]);
+                }
+
+                $remaining = $amount;
+                $payments = collect();
+
+                foreach ($sales as $sale) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+
+                    $saleBalance = (float) $sale->credit_amount;
+                    $allocated = min($remaining, $saleBalance);
+                    if ($allocated <= 0) {
+                        continue;
+                    }
+
+                    $newBalance = round($saleBalance - $allocated, 2);
+                    $sale->update([
+                        'amount_paid' => round((float) $sale->amount_paid + $allocated, 2),
+                        'credit_amount' => $newBalance,
+                        'payment_status' => $newBalance > 0 ? 'partial' : 'paid',
+                    ]);
+
+                    $payments->push(CustomerPayment::create([
+                        'customer_id' => $customer->id,
+                        'sale_id' => $sale->id,
+                        'amount' => $allocated,
+                        'payment_method' => $request->payment_method,
+                        'notes' => $request->notes,
+                        'received_by' => $request->user()->id,
+                    ]));
+                    $remaining = round($remaining - $allocated, 2);
+                }
+
+                if ($remaining > 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Payment exceeds the unpaid balance of this customer’s active credit sales.',
+                    ]);
+                }
 
                 $customer->update([
                     'outstanding_balance' => round((float) $customer->outstanding_balance - $amount, 2),
@@ -164,7 +208,7 @@ class CustomerController extends Controller
                     'subject_type' => Customer::class,
                     'subject_id' => $customer->id,
                     'after' => [
-                        'payment_id' => $payment->id,
+                        'payment_ids' => $payments->pluck('id')->all(),
                         'amount' => $amount,
                         'outstanding_balance' => $customer->outstanding_balance,
                     ],
@@ -172,7 +216,8 @@ class CustomerController extends Controller
 
                 return [
                     'customer' => $customer->fresh(),
-                    'payment' => $payment->load('receivedBy:id,name,email,role'),
+                    'payment' => $payments->first()?->load('receivedBy:id,name,email,role'),
+                    'payments' => $payments->map->load('receivedBy:id,name,email,role'),
                 ];
             });
         } catch (ValidationException $exception) {

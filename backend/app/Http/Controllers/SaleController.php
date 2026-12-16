@@ -21,7 +21,6 @@ class SaleController extends Controller
         $validator = Validator::make($request->all(), [
             'from' => 'nullable|date',
             'to' => 'nullable|date|after_or_equal:from',
-            'cashier_id' => 'nullable|exists:users,id',
             'customer_id' => 'nullable|exists:customers,id',
             'payment_method' => 'nullable|string|in:cash,mobile_money,card,credit',
             'payment_status' => 'nullable|string|in:paid,partial,unpaid',
@@ -137,9 +136,21 @@ class SaleController extends Controller
 
         try {
             $sale = DB::transaction(function () use ($request) {
-                $items = collect($request->items);
+                // Never trust cart line uniqueness. Scanner clients and crafted API
+                // requests may submit the same product more than once.
+                $items = collect($request->items)
+                    ->groupBy('product_id')
+                    ->map(fn ($lines, $productId) => [
+                        'product_id' => (int) $productId,
+                        'quantity' => (int) $lines->sum('quantity'),
+                    ])
+                    ->values();
                 $productIds = $items->pluck('product_id')->unique()->values();
-                $products = Product::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
+                $products = Product::whereIn('id', $productIds)
+                    ->whereNull('archived_at')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
                 $subtotal = 0;
 
                 foreach ($items as $item) {
@@ -196,7 +207,7 @@ class SaleController extends Controller
                 }
 
                 $sale = Sale::create([
-                    'cashier_id' => $request->input('cashier_id', $request->user()?->id),
+                    'cashier_id' => $request->user()->id,
                     'customer_id' => $customer?->id,
                     'customer_name' => $customer?->name,
                     'customer_phone' => $customer?->phone,

@@ -56,10 +56,10 @@ class ProductController extends Controller
             'name' => 'required|string|max:255',
             'sku' => 'required|string|unique:products,sku',
             'category' => 'required|string|max:255',
-            'cost_price' => 'required|numeric',
-            'selling_price' => 'required|numeric',
-            'stock_qty' => 'required|integer',
-            'min_stock_threshold' => 'integer',
+            'cost_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|min:0',
+            'stock_qty' => 'required|integer|min:0',
+            'min_stock_threshold' => 'integer|min:0',
             'expiry_date' => 'date|nullable',
             'image' => 'string|nullable',
         ]);
@@ -95,10 +95,10 @@ class ProductController extends Controller
             'name' => 'string|max:255',
             'sku' => 'string|unique:products,sku,'.$id,
             'category' => 'string|max:255',
-            'cost_price' => 'numeric',
-            'selling_price' => 'numeric',
-            'stock_qty' => 'integer',
-            'min_stock_threshold' => 'integer',
+            'cost_price' => 'numeric|min:0',
+            'selling_price' => 'numeric|min:0',
+            'stock_qty' => 'integer|min:0',
+            'min_stock_threshold' => 'integer|min:0',
             'expiry_date' => 'date|nullable',
             'image' => 'string|nullable',
         ]);
@@ -216,8 +216,8 @@ class ProductController extends Controller
 
         $request->validate([
             'quantity_added' => 'required|integer|min:1',
-            'cost_price' => 'required|numeric',
-            'selling_price' => 'required|numeric',
+            'cost_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|min:0',
         ]);
 
         $oldStock = $product->stock_qty;
