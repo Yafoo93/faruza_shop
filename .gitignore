@@ -1,0 +1,15 @@
+# JavaScript dependencies and generated frontend files
+frontend/node_modules/
+frontend/build/
+frontend/.cache/
+
+# Local Laravel runtime data
+backend/.env
+backend/vendor/
+backend/database/*.sqlite
+backend/storage/logs/*.log
+
+# Local tools and editor files
+tools/
+.DS_Store
+Thumbs.db
