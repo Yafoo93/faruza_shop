@@ -6,6 +6,7 @@ frontend/.cache/
 # Local Laravel runtime data
 backend/.env
 backend/vendor/
+backend/.phpunit.result.cache
 backend/database/*.sqlite
 backend/storage/logs/*.log
 

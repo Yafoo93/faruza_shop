@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
+import { createCategory, deleteCategory, getCategories } from "../services/categories";
 
 const emptyProduct = {
   name: "",
@@ -34,6 +35,9 @@ function stockStatus(product) {
 function ProductList({ user, onProductsChanged }) {
   const isAdmin = user.role === "admin";
   const [products, setProducts] = useState([]);
+  const [categoryOptions, setCategoryOptions] = useState([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
   const [form, setForm] = useState(emptyProduct);
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
@@ -46,7 +50,17 @@ function ProductList({ user, onProductsChanged }) {
 
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
   }, []);
+
+  async function fetchCategories() {
+    try {
+      const res = await getCategories();
+      setCategoryOptions(res.data);
+    } catch (err) {
+      setError("Could not load product categories.");
+    }
+  }
 
   async function fetchProducts() {
     setIsLoading(true);
@@ -68,7 +82,7 @@ function ProductList({ user, onProductsChanged }) {
     fetchProducts();
   }, [productStatus]);
 
-  const categories = useMemo(() => {
+  const filterCategories = useMemo(() => {
     const unique = products
       .map((product) => product.category)
       .filter(Boolean)
@@ -76,6 +90,45 @@ function ProductList({ user, onProductsChanged }) {
 
     return ["all", ...new Set(unique)];
   }, [products]);
+
+  async function handleCreateCategory(event) {
+    event.preventDefault();
+    const name = newCategory.trim();
+    if (!name) return;
+
+    setIsSavingCategory(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const res = await createCategory(name);
+      setNewCategory("");
+      setMessage(`Category "${res.data.name}" created. It is now available for products.`);
+      await fetchCategories();
+      updateForm("category", res.data.name);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not create category.");
+    } finally {
+      setIsSavingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(item) {
+    const confirmed = window.confirm(`Delete the category "${item.name}"?`);
+    if (!confirmed) return;
+
+    setError("");
+    setMessage("");
+
+    try {
+      await deleteCategory(item.id);
+      if (form.category === item.name) updateForm("category", "");
+      setMessage(`Category "${item.name}" deleted.`);
+      await fetchCategories();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not delete category.");
+    }
+  }
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -247,6 +300,52 @@ function ProductList({ user, onProductsChanged }) {
       </section>
 
       {isAdmin && (
+        <section className="panel category-manager">
+          <div className="panel-heading">
+            <div>
+              <h3>Product categories</h3>
+              <p className="muted">Create each category once, then reuse it for any number of products.</p>
+            </div>
+          </div>
+
+          <form className="category-create-form" onSubmit={handleCreateCategory}>
+            <label>
+              New category name
+              <input
+                maxLength="100"
+                placeholder="For example: Beverages"
+                value={newCategory}
+                onChange={(event) => setNewCategory(event.target.value)}
+              />
+            </label>
+            <button className="primary-button" disabled={isSavingCategory || !newCategory.trim()} type="submit">
+              {isSavingCategory ? "Creating..." : "Create category"}
+            </button>
+          </form>
+
+          {categoryOptions.length === 0 ? (
+            <p className="empty-state">No categories yet. Create the first category above.</p>
+          ) : (
+            <div className="category-list">
+              {categoryOptions.map((item) => (
+                <span className="category-chip" key={item.id}>
+                  {item.name}
+                  <button
+                    aria-label={`Delete ${item.name} category`}
+                    onClick={() => handleDeleteCategory(item)}
+                    title="Delete category"
+                    type="button"
+                  >
+                    &times;
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {isAdmin && (
         <section className="panel">
           <div className="panel-heading">
             <div>
@@ -283,12 +382,16 @@ function ProductList({ user, onProductsChanged }) {
             </label>
             <label>
               Category
-              <input
+              <select
                 value={form.category}
                 onChange={(e) => updateForm("category", e.target.value)}
-                placeholder="Drinks"
                 required
-              />
+              >
+                <option value="">Select a category</option>
+                {categoryOptions.map((item) => (
+                  <option key={item.id} value={item.name}>{item.name}</option>
+                ))}
+              </select>
             </label>
             <label>
               Cost price
@@ -367,7 +470,7 @@ function ProductList({ user, onProductsChanged }) {
               placeholder="Search name, SKU, category"
             />
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
-              {categories.map((item) => (
+              {filterCategories.map((item) => (
                 <option key={item} value={item}>
                   {item === "all" ? "All categories" : item}
                 </option>

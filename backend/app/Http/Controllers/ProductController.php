@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\StockHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -55,7 +56,7 @@ class ProductController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'sku' => 'required|string|unique:products,sku',
-            'category' => 'required|string|max:255',
+            'category' => ['required', 'string', 'max:100', Rule::exists('categories', 'name')],
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'stock_qty' => 'required|integer|min:0',
@@ -68,7 +69,7 @@ class ProductController extends Controller
             return response()->json($validator->errors(), 422);
         }
 
-        $product = Product::create($request->all());
+        $product = Product::create($validator->validated());
 
         ActivityLog::record($request, 'product_created', "Created product {$product->name}", [
             'subject_type' => Product::class,
@@ -94,7 +95,7 @@ class ProductController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'string|max:255',
             'sku' => 'string|unique:products,sku,'.$id,
-            'category' => 'string|max:255',
+            'category' => ['string', 'max:100', Rule::exists('categories', 'name')],
             'cost_price' => 'numeric|min:0',
             'selling_price' => 'numeric|min:0',
             'stock_qty' => 'integer|min:0',
@@ -119,7 +120,7 @@ class ProductController extends Controller
             'image',
         ]);
 
-        $product->update($request->all());
+        $product->update($validator->validated());
 
         $after = $product->fresh()->only(array_keys($before));
         $changedFields = collect($after)
