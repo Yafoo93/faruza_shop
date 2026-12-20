@@ -514,10 +514,160 @@ textarea {
   width: 100%;
 }
 
-.receipt-panel {
-  margin-left: auto;
-  max-width: 560px;
+.receipt-modal-backdrop {
+  align-items: flex-start;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 28px 16px;
+  position: fixed;
+  z-index: 1000;
+}
+
+.receipt-dialog {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.32);
+  max-width: 460px;
+  overflow: hidden;
   width: 100%;
+}
+
+.receipt-prompt {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 22px;
+}
+
+.receipt-prompt h3,
+.receipt-prompt p {
+  margin-bottom: 0;
+}
+
+.receipt-close {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 30px;
+  line-height: 1;
+  padding: 0 0 0 16px;
+}
+
+.thermal-receipt {
+  color: #000;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  margin: 0 auto;
+  max-width: 80mm;
+  padding: 18px 22px;
+  width: 100%;
+}
+
+.thermal-receipt-header,
+.thermal-receipt-footer {
+  text-align: center;
+}
+
+.thermal-receipt-header h2 {
+  font-family: inherit;
+  font-size: 22px;
+  letter-spacing: 1px;
+  margin: 0 0 4px;
+}
+
+.thermal-receipt p {
+  margin: 2px 0;
+}
+
+.receipt-rule {
+  border-top: 1px dashed #000;
+  margin: 10px 0;
+}
+
+.receipt-meta {
+  display: grid;
+  gap: 3px;
+  margin: 10px 0;
+}
+
+.receipt-meta div,
+.thermal-totals div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.receipt-meta dt,
+.receipt-meta dd {
+  margin: 0;
+}
+
+.receipt-meta dd {
+  text-align: right;
+  text-transform: capitalize;
+}
+
+.thermal-item-heading {
+  display: flex;
+  font-weight: 700;
+  justify-content: space-between;
+}
+
+.thermal-items {
+  display: grid;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.thermal-item {
+  display: grid;
+  gap: 2px 8px;
+  grid-template-columns: 1fr auto;
+}
+
+.thermal-item > strong:first-child {
+  grid-column: 1 / -1;
+}
+
+.thermal-item-calculation {
+  color: #333;
+}
+
+.thermal-totals {
+  display: grid;
+  gap: 5px;
+}
+
+.thermal-grand-total {
+  border-bottom: 1px solid #000;
+  border-top: 1px solid #000;
+  font-size: 15px;
+  margin: 4px 0;
+  padding: 5px 0;
+}
+
+.thermal-note {
+  border-top: 1px dashed #000;
+  margin-top: 10px !important;
+  padding-top: 8px;
+}
+
+.thermal-receipt-footer {
+  margin-top: 12px;
+}
+
+.receipt-modal-buttons {
+  background: #f8fafc;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 16px 22px;
 }
 
 .receipt-lines,
@@ -1045,6 +1195,50 @@ textarea {
 
   .product-tile span:last-child {
     text-align: left;
+  }
+}
+
+@media print {
+  @page {
+    margin: 3mm;
+    size: 80mm auto;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .receipt-modal-backdrop,
+  .receipt-modal-backdrop * {
+    visibility: visible !important;
+  }
+
+  .receipt-modal-backdrop {
+    background: #fff;
+    display: block;
+    inset: 0;
+    overflow: visible;
+    padding: 0;
+    position: absolute;
+  }
+
+  .receipt-dialog {
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+    overflow: visible;
+    width: 74mm;
+  }
+
+  .receipt-actions {
+    display: none !important;
+  }
+
+  .thermal-receipt {
+    font-size: 10pt;
+    max-width: none;
+    padding: 0;
+    width: 74mm;
   }
 }
 
