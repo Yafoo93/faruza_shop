@@ -513,40 +513,33 @@ textarea {
 }
 
 .cart-panel {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 56px);
-  overflow: hidden;
+  height: calc(100vh - 56px);
+  overflow-y: scroll;
+  overscroll-behavior: contain;
   position: sticky;
+  scrollbar-color: #64748b #e2e8f0;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
   top: 28px;
 }
 
 .cart-panel .cart-list {
-  flex: 1 1 180px;
-  min-height: 100px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 6px;
-  scrollbar-color: #94a3b8 transparent;
-  scrollbar-width: thin;
+  overflow: visible;
 }
 
-.cart-panel .cart-list::-webkit-scrollbar {
-  width: 7px;
+.cart-panel::-webkit-scrollbar {
+  width: 12px;
 }
 
-.cart-panel .cart-list::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+.cart-panel::-webkit-scrollbar-track {
+  background: #e2e8f0;
   border-radius: 999px;
 }
 
-.cart-panel .panel-heading,
-.cart-panel .cart-summary,
-.cart-panel .checkout-button,
-.cart-panel > .form-error,
-.cart-panel > .form-success,
-.cart-panel > .empty-state {
-  flex-shrink: 0;
+.cart-panel::-webkit-scrollbar-thumb {
+  background: #64748b;
+  border: 3px solid #e2e8f0;
+  border-radius: 999px;
 }
 
 .cart-item {
@@ -1236,14 +1229,15 @@ textarea {
   }
 
   .cart-panel {
+    height: auto;
     max-height: none;
     overflow: visible;
     position: static;
   }
 
   .cart-panel .cart-list {
-    flex: none;
     max-height: 50vh;
+    overflow-y: auto;
   }
 
   .span-2 {
