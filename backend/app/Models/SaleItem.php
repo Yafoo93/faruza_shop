@@ -9,6 +9,12 @@ class SaleItem extends Model
 {
     use HasFactory;
 
+    protected $hidden = [
+        'unit_cost',
+        'line_profit',
+        'refunded_profit',
+    ];
+
     protected $fillable = [
         'sale_id',
         'product_id',

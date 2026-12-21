@@ -9,6 +9,10 @@ class Sale extends Model
 {
     use HasFactory;
 
+    protected $hidden = [
+        'refunded_profit',
+    ];
+
     protected $with = ['items'];
 
     protected $fillable = [

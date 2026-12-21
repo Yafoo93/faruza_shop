@@ -24,7 +24,9 @@ class ProductController extends Controller
 
         $products = $query->orderBy('name')->get();
 
-        if ($request->user()?->role !== 'admin') {
+        if ($request->user()?->role === 'admin') {
+            $products->makeVisible(['cost_price']);
+        } else {
             $products->makeHidden(['cost_price']);
         }
 
@@ -39,7 +41,9 @@ class ProductController extends Controller
             return response()->json(['message' => 'Product not found'], 404);
         }
 
-        if ($request->user()?->role !== 'admin') {
+        if ($request->user()?->role === 'admin') {
+            $product->makeVisible(['cost_price']);
+        } else {
             $product->makeHidden(['cost_price']);
         }
 
@@ -77,7 +81,7 @@ class ProductController extends Controller
             'after' => $product->toArray(),
         ]);
 
-        return response()->json($product, 201);
+        return response()->json($product->makeVisible(['cost_price']), 201);
     }
 
     // Update product
@@ -152,7 +156,7 @@ class ProductController extends Controller
             ]);
         }
 
-        return response()->json($product);
+        return response()->json($product->makeVisible(['cost_price']));
     }
 
     // Delete product
@@ -201,7 +205,10 @@ class ProductController extends Controller
             'after' => ['archived_at' => null],
         ]);
 
-        return response()->json(['message' => 'Product restored successfully', 'product' => $product]);
+        return response()->json([
+            'message' => 'Product restored successfully',
+            'product' => $product->makeVisible(['cost_price']),
+        ]);
     }
 
     public function restock(Request $request, $id)
@@ -279,7 +286,7 @@ class ProductController extends Controller
 
         return response()->json([
             'message' => 'Product restocked successfully',
-            'product' => $product,
+            'product' => $product->makeVisible(['cost_price']),
         ]);
     }
 

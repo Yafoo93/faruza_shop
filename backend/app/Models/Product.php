@@ -9,6 +9,10 @@ class Product extends Model
 {
     use HasFactory;
 
+    protected $hidden = [
+        'cost_price',
+    ];
+
     protected $fillable = [
         'name',
         'sku',
