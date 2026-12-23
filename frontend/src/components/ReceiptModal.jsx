@@ -36,7 +36,6 @@ function ReceiptModal({ receipt, cashierName, heading = "Print customer receipt?
           <div>
             <p className="eyebrow">Receipt #{receipt.id}</p>
             <h3 id="receipt-title">{heading}</h3>
-            <p className="muted">This window stays open until you print or cancel.</p>
           </div>
           <button aria-label="Cancel receipt" className="receipt-close" onClick={onClose} type="button">
             &times;
