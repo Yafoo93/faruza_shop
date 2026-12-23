@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
+import ReceiptModal from "../components/ReceiptModal";
 import { getCustomers } from "../services/customers";
 import { checkoutSale } from "../services/sales";
 
@@ -36,23 +37,6 @@ function POS({ user, onSaleCompleted }) {
     fetchProducts();
     fetchCustomers();
   }, []);
-
-  useEffect(() => {
-    if (!receipt) return undefined;
-
-    const previousOverflow = document.body.style.overflow;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") setReceipt(null);
-    };
-
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [receipt]);
 
   async function fetchProducts() {
     setIsLoading(true);
@@ -248,7 +232,6 @@ function POS({ user, onSaleCompleted }) {
       setCustomerEmail("");
       await fetchProducts();
       await fetchCustomers();
-      onSaleCompleted?.();
     } catch (err) {
       const apiMessage = err.response?.data?.message;
       setError(apiMessage || "Could not complete sale. Check stock and try again.");
@@ -476,90 +459,14 @@ function POS({ user, onSaleCompleted }) {
         </form>
       </section>
 
-      {receipt && (
-        <div className="receipt-modal-backdrop" role="presentation">
-          <section
-            aria-labelledby="receipt-title"
-            aria-modal="true"
-            className="receipt-dialog"
-            role="dialog"
-          >
-            <div className="receipt-prompt receipt-actions">
-              <div>
-                <p className="eyebrow">Sale completed</p>
-                <h3 id="receipt-title">Print customer receipt?</h3>
-                <p className="muted">Review the receipt, then print or close it.</p>
-              </div>
-              <button aria-label="Close receipt" className="receipt-close" onClick={() => setReceipt(null)} type="button">
-                &times;
-              </button>
-            </div>
-
-            <article className="thermal-receipt">
-              <header className="thermal-receipt-header">
-                <h2>MAAZ MART</h2>
-                <p>TAMALE-SAKASAKA</p>
-                <p>Tel: 0242265616</p>
-                <div className="receipt-rule" />
-                <p><strong>SALES RECEIPT</strong></p>
-              </header>
-
-              <dl className="receipt-meta">
-                <div><dt>Receipt</dt><dd>#{receipt.id}</dd></div>
-                <div><dt>Date</dt><dd>{new Date(receipt.created_at).toLocaleString()}</dd></div>
-                <div><dt>Cashier</dt><dd>{receipt.cashier?.name || user.name}</dd></div>
-                <div><dt>Payment</dt><dd>{String(receipt.payment_method || "cash").replaceAll("_", " ")}</dd></div>
-                {receipt.customer_name && <div><dt>Customer</dt><dd>{receipt.customer_name}</dd></div>}
-              </dl>
-
-              <div className="receipt-rule" />
-              <div className="thermal-item-heading">
-                <span>Item</span>
-                <span>Amount</span>
-              </div>
-              <div className="thermal-items">
-                {receipt.items?.map((item) => (
-                  <div className="thermal-item" key={item.id}>
-                    <strong>{item.product_name}</strong>
-                    <span className="thermal-item-calculation">
-                      {item.quantity} x {money(item.unit_price)}
-                    </span>
-                    <strong>{money(item.line_total)}</strong>
-                  </div>
-                ))}
-              </div>
-
-              <div className="receipt-rule" />
-              <div className="thermal-totals">
-                <div><span>Subtotal</span><strong>GHS {money(receipt.subtotal)}</strong></div>
-                {Number(receipt.discount_amount || 0) > 0 && (
-                  <div><span>Discount</span><strong>- GHS {money(receipt.discount_amount)}</strong></div>
-                )}
-                <div className="thermal-grand-total"><span>TOTAL</span><strong>GHS {money(receipt.total)}</strong></div>
-                <div><span>Paid</span><strong>GHS {money(receipt.amount_paid)}</strong></div>
-                {Number(receipt.credit_amount || 0) > 0 ? (
-                  <div><span>Balance due</span><strong>GHS {money(receipt.credit_amount)}</strong></div>
-                ) : (
-                  <div><span>Change</span><strong>GHS {money(receipt.change_due)}</strong></div>
-                )}
-              </div>
-
-              {receipt.notes && <p className="thermal-note"><strong>Note:</strong> {receipt.notes}</p>}
-
-              <footer className="thermal-receipt-footer">
-                <div className="receipt-rule" />
-                <p>Thank you for shopping with us!</p>
-                <p>Please keep this receipt.</p>
-              </footer>
-            </article>
-
-            <div className="receipt-actions receipt-modal-buttons">
-              <button className="ghost-button" onClick={() => setReceipt(null)} type="button">Close</button>
-              <button className="primary-button" onClick={() => window.print()} type="button">Print receipt</button>
-            </div>
-          </section>
-        </div>
-      )}
+      <ReceiptModal
+        cashierName={user.name}
+        onClose={() => {
+          setReceipt(null);
+          onSaleCompleted?.();
+        }}
+        receipt={receipt}
+      />
     </div>
   );
 }

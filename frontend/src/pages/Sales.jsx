@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import ReceiptModal from "../components/ReceiptModal";
 import { downloadReceipt } from "../services/reports";
 import { getSales, refundSale, voidSale } from "../services/sales";
 
@@ -45,6 +46,7 @@ function Sales({ user }) {
   const [expandedSaleId, setExpandedSaleId] = useState(null);
   const [refundForms, setRefundForms] = useState({});
   const [downloadingReceiptId, setDownloadingReceiptId] = useState(null);
+  const [receiptToPrint, setReceiptToPrint] = useState(null);
   const [processingSaleId, setProcessingSaleId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -408,6 +410,13 @@ function Sales({ user }) {
                       <td>
                         <div className="row-actions wrap">
                           <button
+                            className="primary-button"
+                            onClick={() => setReceiptToPrint(sale)}
+                            type="button"
+                          >
+                            Print receipt
+                          </button>
+                          <button
                             className="ghost-button"
                             onClick={() =>
                               setExpandedSaleId((current) => (current === sale.id ? null : sale.id))
@@ -580,6 +589,12 @@ function Sales({ user }) {
           </div>
         )}
       </section>
+      <ReceiptModal
+        cashierName={receiptToPrint?.cashier?.name || user?.name}
+        heading="Reprint customer receipt?"
+        onClose={() => setReceiptToPrint(null)}
+        receipt={receiptToPrint}
+      />
     </div>
   );
 }
