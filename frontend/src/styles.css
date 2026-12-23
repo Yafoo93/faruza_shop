@@ -269,6 +269,24 @@ button:disabled {
   margin-top: 8px;
 }
 
+.stat-card .stat-breakdown {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  padding-top: 10px;
+}
+
+.stat-card .stat-breakdown span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.stat-card .stat-breakdown b {
+  color: var(--text);
+  font-size: 13px;
+}
+
 .stat-card.warning {
   background: var(--warning-soft);
   border-color: #fde68a;

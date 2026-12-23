@@ -82,6 +82,18 @@ function Dashboard() {
             <article className="stat-card">
               <span>Today's sales</span>
               <strong>GHS {money(kpis.today_sales)}</strong>
+              <div className="stat-breakdown">
+                <span>Cash <b>GHS {money(kpis.today_cash_sales)}</b></span>
+                <span>MoMo <b>GHS {money(kpis.today_mobile_money_sales)}</b></span>
+              </div>
+            </article>
+            <article className="stat-card">
+              <span>Total sales</span>
+              <strong>GHS {money(kpis.total_sales)}</strong>
+              <div className="stat-breakdown">
+                <span>Cash <b>GHS {money(kpis.total_cash_sales)}</b></span>
+                <span>MoMo <b>GHS {money(kpis.total_mobile_money_sales)}</b></span>
+              </div>
             </article>
             <article className="stat-card">
               <span>Today's profit</span>

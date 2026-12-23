@@ -35,6 +35,13 @@ class DashboardController extends Controller
             fn ($sale) => $sale->created_at && $sale->created_at->betweenIncluded($monthStart, $monthEnd)
         );
 
+        $salesByPaymentMethod = fn ($saleCollection, $method) => round(
+            (float) $saleCollection
+                ->where('payment_method', $method)
+                ->sum(fn ($sale) => $sale->net_total),
+            2
+        );
+
         $profitForItem = function ($item) {
             if ($item->line_profit !== null) {
                 return max((float) $item->line_profit - (float) $item->refunded_profit, 0);
@@ -188,10 +195,15 @@ class DashboardController extends Controller
         return response()->json([
             'kpis' => [
                 'today_sales' => round((float) $todaySales->sum(fn ($sale) => $sale->net_total), 2),
+                'today_cash_sales' => $salesByPaymentMethod($todaySales, 'cash'),
+                'today_mobile_money_sales' => $salesByPaymentMethod($todaySales, 'mobile_money'),
                 'today_profit' => round((float) $profitForSales($todaySales), 2),
                 'today_transactions' => $todaySales->count(),
                 'month_sales' => round((float) $monthSales->sum(fn ($sale) => $sale->net_total), 2),
                 'month_profit' => round((float) $profitForSales($monthSales), 2),
+                'total_sales' => round((float) $activeSales->sum(fn ($sale) => $sale->net_total), 2),
+                'total_cash_sales' => $salesByPaymentMethod($activeSales, 'cash'),
+                'total_mobile_money_sales' => $salesByPaymentMethod($activeSales, 'mobile_money'),
                 'total_profit' => round((float) $profitForSales($activeSales), 2),
                 'refunded_amount' => round((float) $sales->sum('refunded_amount'), 2),
                 'outstanding_credit' => round((float) Customer::sum('outstanding_balance'), 2),
