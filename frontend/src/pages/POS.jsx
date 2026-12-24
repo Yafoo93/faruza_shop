@@ -101,23 +101,21 @@ function POS({ user, onSaleCompleted }) {
     setCart((current) => {
       const unitsPerItem = saleUnit === "pack" ? Number(product.pack_size) : 1;
       const lineKey = `${product.id}:${saleUnit}`;
-      const lines = current.flatMap((item) => {
-        if (item.lineKey !== replacedKey) return [item];
-        return item.quantity > 1 ? [{ ...item, quantity: item.quantity - 1 }] : [];
-      });
-      if (unitsInCart(lines, product.id) + unitsPerItem > availableStock(product)) return current;
+      const quantity = current.find((item) => item.lineKey === replacedKey)?.quantity ?? 1;
+      const lines = current.filter((item) => item.lineKey !== replacedKey);
+      if (unitsInCart(lines, product.id) + quantity * unitsPerItem > availableStock(product)) return current;
       const existing = lines.find((item) => item.lineKey === lineKey);
 
       if (existing) {
         return lines.map((item) =>
           item.lineKey === lineKey
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
 
       return [...lines, {
-        ...product, lineKey, saleUnit, unitsPerItem, quantity: 1,
+        ...product, lineKey, saleUnit, unitsPerItem, quantity,
         selling_price: saleUnit === "pack" ? product.pack_price : product.selling_price,
       }];
     });
@@ -347,13 +345,6 @@ function POS({ user, onSaleCompleted }) {
                   <div>
                     <strong>{item.name}</strong>
                     <span>{item.saleUnit === "pack" ? `Pack of ${item.unitsPerItem}` : "Single"} · GHS {money(item.selling_price)} each</span>
-                    {item.saleUnit === "single" && item.pack_size >= 2 && item.pack_price != null && (
-                      <button className="ghost-button" type="button"
-                        disabled={unitsInCart(cart, item.id) - 1 + Number(item.pack_size) > availableStock(item)}
-                        onClick={() => addToCart(item, "pack", item.lineKey)}>
-                        Sell as pack ({item.pack_size}) · GHS {money(item.pack_price)}
-                      </button>
-                    )}
                   </div>
                   <div className="cart-item-controls">
                     <input
@@ -365,9 +356,25 @@ function POS({ user, onSaleCompleted }) {
                       onChange={(e) => updateQuantity(item.lineKey, e.target.value)}
                     />
                     <strong>GHS {money(item.quantity * Number(item.selling_price || 0))}</strong>
-                    <button className="danger-button" onClick={() => removeFromCart(item.lineKey)} type="button">
-                      Remove
-                    </button>
+                    <div className="cart-item-actions">
+                      {item.pack_size >= 2 && item.pack_price != null && (
+                        <label className="cart-pack-toggle">
+                          <input
+                            type="checkbox"
+                            checked={item.saleUnit === "pack"}
+                            disabled={item.saleUnit === "single" && lineLimit(cart, item) < item.quantity * item.pack_size}
+                            onChange={(event) => {
+                              const product = products.find((entry) => entry.id === item.id);
+                              if (product) addToCart(product, event.target.checked ? "pack" : "single", item.lineKey);
+                            }}
+                          />
+                          Sell as pack
+                        </label>
+                      )}
+                      <button className="danger-button" onClick={() => removeFromCart(item.lineKey)} type="button">
+                        Remove
+                      </button>
+                    </div>
                   </div>
                 </article>
               ))}

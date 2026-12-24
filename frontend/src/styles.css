@@ -579,6 +579,27 @@ textarea {
   min-height: 38px;
 }
 
+.cart-item-actions {
+  display: grid;
+  gap: 5px;
+}
+
+.cart-item-actions .cart-pack-toggle {
+  align-items: center;
+  display: flex;
+  font-size: 12px;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.cart-pack-toggle input[type="checkbox"] {
+  accent-color: var(--primary);
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  width: auto;
+}
+
 .cart-summary {
   border-top: 1px solid var(--line);
   margin-top: 16px;
