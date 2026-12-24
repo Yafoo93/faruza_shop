@@ -19,6 +19,8 @@ class Product extends Model
         'category',
         'cost_price',
         'selling_price',
+        'pack_size',
+        'pack_price',
         'stock_qty',
         'min_stock_threshold',
         'expiry_date',
@@ -29,6 +31,8 @@ class Product extends Model
     protected $casts = [
         'cost_price' => 'decimal:2',
         'selling_price' => 'decimal:2',
+        'pack_size' => 'integer',
+        'pack_price' => 'decimal:2',
         'expiry_date' => 'date',
         'archived_at' => 'datetime',
     ];

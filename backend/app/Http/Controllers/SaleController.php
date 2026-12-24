@@ -127,6 +127,7 @@ class SaleController extends Controller
             'notes' => 'nullable|string|max:1000',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
+            'items.*.sale_unit' => 'sometimes|in:single,pack',
             'items.*.quantity' => 'required|integer|min:1',
         ]);
 
@@ -139,9 +140,10 @@ class SaleController extends Controller
                 // Never trust cart line uniqueness. Scanner clients and crafted API
                 // requests may submit the same product more than once.
                 $items = collect($request->items)
-                    ->groupBy('product_id')
-                    ->map(fn ($lines, $productId) => [
-                        'product_id' => (int) $productId,
+                    ->groupBy(fn ($line) => (int) $line['product_id'].':'.($line['sale_unit'] ?? 'single'))
+                    ->map(fn ($lines) => [
+                        'product_id' => (int) $lines->first()['product_id'],
+                        'sale_unit' => $lines->first()['sale_unit'] ?? 'single',
                         'quantity' => (int) $lines->sum('quantity'),
                     ])
                     ->values();
@@ -153,11 +155,19 @@ class SaleController extends Controller
                     ->keyBy('id');
                 $subtotal = 0;
 
+                $stockNeeded = [];
+                $pricedItems = [];
                 foreach ($items as $item) {
                     $product = $products->get($item['product_id']);
                     $quantity = (int) $item['quantity'];
+                    $isPack = $item['sale_unit'] === 'pack';
+                    if ($isPack && ($product?->pack_size < 2 || $product?->pack_price === null)) {
+                        throw ValidationException::withMessages(['items' => 'A selected product has no pack configured.']);
+                    }
+                    $unitsPerItem = $isPack ? $product->pack_size : 1;
+                    $stockNeeded[$item['product_id']] = ($stockNeeded[$item['product_id']] ?? 0) + $quantity * $unitsPerItem;
 
-                    if (! $product || $product->stock_qty < $quantity) {
+                    if (! $product || $product->stock_qty < $stockNeeded[$item['product_id']]) {
                         $productName = $product ? $product->name : 'selected product';
 
                         throw ValidationException::withMessages([
@@ -165,7 +175,9 @@ class SaleController extends Controller
                         ]);
                     }
 
-                    $subtotal += $quantity * (float) $product->selling_price;
+                    $unitPrice = (float) ($isPack ? $product->pack_price : $product->selling_price);
+                    $subtotal += $quantity * $unitPrice;
+                    $pricedItems[] = [$product, $quantity, $unitsPerItem, $unitPrice];
                 }
 
                 $discountAmount = (float) $request->input('discount_amount', 0);
@@ -227,23 +239,24 @@ class SaleController extends Controller
                     $customer->increment('outstanding_balance', $creditAmount);
                 }
 
-                foreach ($items as $item) {
-                    $product = $products->get($item['product_id']);
-                    $quantity = (int) $item['quantity'];
-                    $lineTotal = $quantity * (float) $product->selling_price;
+                foreach ($pricedItems as [$product, $quantity, $unitsPerItem, $unitPrice]) {
+                    $lineTotal = $quantity * $unitPrice;
+                    $unitCost = $unitsPerItem * (float) $product->cost_price;
 
+                    $packLabel = $unitsPerItem > 1 ? " (Pack of {$unitsPerItem})" : '';
                     $sale->items()->create([
                         'product_id' => $product->id,
-                        'product_name' => $product->name,
+                        'product_name' => mb_substr($product->name, 0, 255 - strlen($packLabel)).$packLabel,
                         'product_sku' => $product->sku,
                         'quantity' => $quantity,
-                        'unit_price' => $product->selling_price,
-                        'unit_cost' => $product->cost_price,
+                        'units_per_item' => $unitsPerItem,
+                        'unit_price' => $unitPrice,
+                        'unit_cost' => $unitCost,
                         'line_total' => $lineTotal,
-                        'line_profit' => ($lineTotal - ($quantity * (float) $product->cost_price)),
+                        'line_profit' => $lineTotal - $quantity * $unitCost,
                     ]);
 
-                    $product->decrement('stock_qty', $quantity);
+                    $product->decrement('stock_qty', $quantity * $unitsPerItem);
                 }
 
                 return $sale->load('cashier:id,name,email,role', 'customer', 'items.product');
@@ -354,12 +367,13 @@ class SaleController extends Controller
                     $product = Product::whereKey($saleItem->product_id)->lockForUpdate()->first();
                     if ($product) {
                         $oldStock = (int) $product->stock_qty;
-                        $product->increment('stock_qty', $quantity);
+                        $restoredUnits = $quantity * $saleItem->units_per_item;
+                        $product->increment('stock_qty', $restoredUnits);
                         $product->refresh();
 
                         StockHistory::create([
                             'product_id' => $product->id,
-                            'quantity_added' => $quantity,
+                            'quantity_added' => $restoredUnits,
                             'old_stock' => $oldStock,
                             'new_stock' => (int) $product->stock_qty,
                             'restocked_by' => $request->user()->id,
@@ -457,12 +471,13 @@ class SaleController extends Controller
                     }
 
                     $oldStock = (int) $product->stock_qty;
-                    $product->increment('stock_qty', (int) $item->quantity);
+                    $restoredUnits = (int) $item->quantity * $item->units_per_item;
+                    $product->increment('stock_qty', $restoredUnits);
                     $product->refresh();
 
                     StockHistory::create([
                         'product_id' => $product->id,
-                        'quantity_added' => (int) $item->quantity,
+                        'quantity_added' => $restoredUnits,
                         'old_stock' => $oldStock,
                         'new_stock' => (int) $product->stock_qty,
                         'restocked_by' => $request->user()->id,

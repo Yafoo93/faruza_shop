@@ -96,11 +96,7 @@ class Sale extends Model
 
     public function getTotalQuantityAttribute()
     {
-        if ($this->relationLoaded('items')) {
-            return (int) $this->items->sum('quantity');
-        }
-
-        return (int) $this->items()->sum('quantity');
+        return (int) $this->items->sum(fn ($item) => $item->quantity * $item->units_per_item);
     }
 
     public function getNetTotalAttribute()
@@ -118,10 +114,6 @@ class Sale extends Model
             return 0;
         }
 
-        if ($this->relationLoaded('items')) {
-            return (int) $this->items->sum(fn ($item) => max((int) $item->quantity - (int) $item->refunded_quantity, 0));
-        }
-
-        return (int) $this->items()->get()->sum(fn ($item) => max((int) $item->quantity - (int) $item->refunded_quantity, 0));
+        return (int) $this->items->sum(fn ($item) => max($item->quantity - $item->refunded_quantity, 0) * $item->units_per_item);
     }
 }

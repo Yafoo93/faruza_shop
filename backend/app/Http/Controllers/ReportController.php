@@ -122,7 +122,7 @@ class ReportController extends Controller
                 return [
                     'product' => $first->product_name,
                     'sku' => $first->product_sku,
-                    'quantity' => (int) $items->sum(fn ($item) => $this->itemNetQuantity($item)),
+                    'quantity' => (int) $items->sum(fn ($item) => $this->itemNetQuantity($item) * $item->units_per_item),
                     'gross_sales' => round((float) $items->sum(fn ($item) => $this->itemNetTotal($item)), 2),
                     'profit' => round((float) $items->sum(fn ($item) => $this->itemProfit($item)), 2),
                 ];
@@ -173,7 +173,7 @@ class ReportController extends Controller
             return 0;
         }
 
-        return (int) $sale->items->sum(fn ($item) => $this->itemNetQuantity($item));
+        return $sale->net_quantity;
     }
 
     private function itemNetQuantity($item): int

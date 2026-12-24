@@ -52,7 +52,7 @@ class DashboardController extends Controller
             return ((float) $item->unit_price - (float) $unitCost) * max((int) $item->quantity - (int) $item->refunded_quantity, 0);
         };
 
-        $netQuantityForItem = fn ($item) => max((int) $item->quantity - (int) $item->refunded_quantity, 0);
+        $netQuantityForItem = fn ($item) => max($item->quantity - $item->refunded_quantity, 0) * $item->units_per_item;
         $netTotalForItem = fn ($item) => max((float) $item->line_total - (float) $item->refunded_total, 0);
 
         $profitForSales = function ($saleCollection) use ($profitForItem) {
@@ -69,7 +69,7 @@ class DashboardController extends Controller
 
                 return [
                     'product_id' => $first->product_id,
-                    'name' => $first->product_name,
+                    'name' => $first->product?->name ?? $first->product_name,
                     'sku' => $first->product_sku,
                     'quantity' => (int) $items->sum(fn ($item) => $netQuantityForItem($item)),
                     'sales' => round((float) $items->sum(fn ($item) => $netTotalForItem($item)), 2),

@@ -21,6 +21,7 @@ class SaleItem extends Model
         'product_name',
         'product_sku',
         'quantity',
+        'units_per_item',
         'refunded_quantity',
         'unit_price',
         'unit_cost',
@@ -32,6 +33,7 @@ class SaleItem extends Model
 
     protected $casts = [
         'quantity' => 'integer',
+        'units_per_item' => 'integer',
         'refunded_quantity' => 'integer',
         'unit_price' => 'decimal:2',
         'unit_cost' => 'decimal:2',

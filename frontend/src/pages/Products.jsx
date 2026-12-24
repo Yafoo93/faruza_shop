@@ -8,6 +8,8 @@ const emptyProduct = {
   category: "",
   cost_price: "",
   selling_price: "",
+  pack_size: "",
+  pack_price: "",
   stock_qty: "",
   min_stock_threshold: 10,
   expiry_date: "",
@@ -189,6 +191,8 @@ function ProductList({ user, onProductsChanged }) {
       category: product.category || "",
       cost_price: product.cost_price || "",
       selling_price: product.selling_price || "",
+      pack_size: product.pack_size ?? "",
+      pack_price: product.pack_price ?? "",
       stock_qty: product.stock_qty || "",
       min_stock_threshold: product.min_stock_threshold || 10,
       expiry_date: dateInputValue(product.expiry_date),
@@ -208,6 +212,8 @@ function ProductList({ user, onProductsChanged }) {
       ...form,
       cost_price: Number(form.cost_price),
       selling_price: Number(form.selling_price),
+      pack_size: form.pack_size === "" ? null : Number(form.pack_size),
+      pack_price: form.pack_price === "" ? null : Number(form.pack_price),
       stock_qty: Number(form.stock_qty),
       min_stock_threshold: Number(form.min_stock_threshold || 10),
       expiry_date: form.expiry_date || null,
@@ -416,7 +422,7 @@ function ProductList({ user, onProductsChanged }) {
               />
             </label>
             <label>
-              Stock quantity
+              Stock quantity (individual units)
               <input
                 min="0"
                 type="number"
@@ -424,6 +430,16 @@ function ProductList({ user, onProductsChanged }) {
                 onChange={(e) => updateForm("stock_qty", e.target.value)}
                 required
               />
+            </label>
+            <label>
+              Units per pack
+              <input type="number" min="2" max="100000" value={form.pack_size}
+                required={form.pack_price !== ""} onChange={(e) => updateForm("pack_size", e.target.value)} />
+            </label>
+            <label>
+              Pack price (GHS)
+              <input type="number" min="0" step="0.01" value={form.pack_price}
+                required={form.pack_size !== ""} onChange={(e) => updateForm("pack_price", e.target.value)} />
             </label>
             <label>
               Minimum threshold

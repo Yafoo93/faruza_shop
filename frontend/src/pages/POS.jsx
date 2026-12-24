@@ -86,30 +86,40 @@ function POS({ user, onSaleCompleted }) {
   const amountReceived = paymentMethod === "cash" || paymentMethod === "credit" ? paid : total;
   const balance = amountReceived - total;
   const creditBalance = paymentMethod === "credit" ? Math.max(total - amountReceived, 0) : 0;
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+  const cartCount = cart.reduce((total, item) => total + item.quantity * item.unitsPerItem, 0);
 
-  function productInCart(productId) {
-    return cart.find((item) => item.id === productId);
+  function unitsInCart(lines, productId, excludedKey) {
+    return lines.reduce((total, item) => item.id === productId && item.lineKey !== excludedKey
+      ? total + item.quantity * item.unitsPerItem : total, 0);
   }
 
-  function addToCart(product) {
+  function addToCart(product, saleUnit = "single", replacedKey) {
     setMessage("");
     setError("");
     setReceipt(null);
 
     setCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
-      const maxQty = availableStock(product);
+      const unitsPerItem = saleUnit === "pack" ? Number(product.pack_size) : 1;
+      const lineKey = `${product.id}:${saleUnit}`;
+      const lines = current.flatMap((item) => {
+        if (item.lineKey !== replacedKey) return [item];
+        return item.quantity > 1 ? [{ ...item, quantity: item.quantity - 1 }] : [];
+      });
+      if (unitsInCart(lines, product.id) + unitsPerItem > availableStock(product)) return current;
+      const existing = lines.find((item) => item.lineKey === lineKey);
 
       if (existing) {
-        return current.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: Math.min(item.quantity + 1, maxQty) }
+        return lines.map((item) =>
+          item.lineKey === lineKey
+            ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       }
 
-      return [...current, { ...product, quantity: 1 }];
+      return [...lines, {
+        ...product, lineKey, saleUnit, unitsPerItem, quantity: 1,
+        selling_price: saleUnit === "pack" ? product.pack_price : product.selling_price,
+      }];
     });
   }
 
@@ -121,8 +131,8 @@ function POS({ user, onSaleCompleted }) {
     const product = products.find((item) => String(item.sku || "").trim().toLowerCase() === code);
     if (!product) {
       setError(`No active product found for barcode/SKU “${barcode.trim()}”.`);
-    } else if (availableStock(product) <= 0) {
-      setError(`${product.name} is out of stock.`);
+    } else if (unitsInCart(cart, product.id) >= availableStock(product)) {
+      setError(`No more stock available for ${product.name}.`);
     } else {
       addToCart(product);
       setMessage(`${product.name} scanned.`);
@@ -130,18 +140,20 @@ function POS({ user, onSaleCompleted }) {
     setBarcode("");
   }
 
-  function updateQuantity(productId, quantity) {
-    const product = products.find((item) => item.id === productId);
-    const maxQty = availableStock(product || {});
-    const nextQuantity = Math.max(1, Math.min(Number(quantity || 1), maxQty));
+  function lineLimit(lines, item) {
+    return Math.floor((availableStock(item) - unitsInCart(lines, item.id, item.lineKey)) / item.unitsPerItem);
+  }
 
+  function updateQuantity(lineKey, quantity) {
     setCart((current) =>
-      current.map((item) => (item.id === productId ? { ...item, quantity: nextQuantity } : item))
+      current.map((item) => item.lineKey === lineKey
+        ? { ...item, quantity: Math.max(1, Math.min(Math.trunc(Number(quantity) || 1), lineLimit(current, item))) }
+        : item)
     );
   }
 
-  function removeFromCart(productId) {
-    setCart((current) => current.filter((item) => item.id !== productId));
+  function removeFromCart(lineKey) {
+    setCart((current) => current.filter((item) => item.lineKey !== lineKey));
   }
 
   function clearCart() {
@@ -210,6 +222,7 @@ function POS({ user, onSaleCompleted }) {
         customer_email: customerMode === "new" ? customerEmail.trim() || null : null,
         items: cart.map((item) => ({
           product_id: item.id,
+          sale_unit: item.saleUnit,
           quantity: item.quantity,
         })),
       };
@@ -286,8 +299,7 @@ function POS({ user, onSaleCompleted }) {
           ) : (
             <div className="product-picker">
               {filteredProducts.map((product) => {
-                const selected = productInCart(product.id);
-                const isMaxed = selected?.quantity >= availableStock(product);
+                const isMaxed = unitsInCart(cart, product.id) >= availableStock(product);
 
                 return (
                   <button
@@ -331,22 +343,29 @@ function POS({ user, onSaleCompleted }) {
           ) : (
             <div className="cart-list">
               {cart.map((item) => (
-                <article className="cart-item" key={item.id}>
+                <article className="cart-item" key={item.lineKey}>
                   <div>
                     <strong>{item.name}</strong>
-                    <span>GHS {money(item.selling_price)} each</span>
+                    <span>{item.saleUnit === "pack" ? `Pack of ${item.unitsPerItem}` : "Single"} · GHS {money(item.selling_price)} each</span>
+                    {item.saleUnit === "single" && item.pack_size >= 2 && item.pack_price != null && (
+                      <button className="ghost-button" type="button"
+                        disabled={unitsInCart(cart, item.id) - 1 + Number(item.pack_size) > availableStock(item)}
+                        onClick={() => addToCart(item, "pack", item.lineKey)}>
+                        Sell as pack ({item.pack_size}) · GHS {money(item.pack_price)}
+                      </button>
+                    )}
                   </div>
                   <div className="cart-item-controls">
                     <input
                       aria-label={`Quantity for ${item.name}`}
                       min="1"
-                      max={availableStock(item)}
+                      max={lineLimit(cart, item)}
                       type="number"
                       value={item.quantity}
-                      onChange={(e) => updateQuantity(item.id, e.target.value)}
+                      onChange={(e) => updateQuantity(item.lineKey, e.target.value)}
                     />
                     <strong>GHS {money(item.quantity * Number(item.selling_price || 0))}</strong>
-                    <button className="danger-button" onClick={() => removeFromCart(item.id)} type="button">
+                    <button className="danger-button" onClick={() => removeFromCart(item.lineKey)} type="button">
                       Remove
                     </button>
                   </div>

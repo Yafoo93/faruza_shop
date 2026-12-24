@@ -33,6 +33,38 @@ class PosIntegrityTest extends TestCase
         $this->assertDatabaseCount('sales', 0);
     }
 
+    public function test_pack_and_single_lines_share_stock_and_refunds_use_the_original_pack_size(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $product = $this->product(['stock_qty' => 12, 'selling_price' => 4, 'pack_size' => 10, 'pack_price' => 31]);
+        $payload = [
+            'payment_method' => 'cash',
+            'amount_paid' => 39,
+            'items' => [
+                ['product_id' => $product->id, 'quantity' => 1, 'sale_unit' => 'pack'],
+                ['product_id' => $product->id, 'quantity' => 3],
+            ],
+        ];
+
+        $this->postJson('/api/sales', $payload)->assertUnprocessable();
+        $this->assertSame(12, $product->fresh()->stock_qty);
+
+        $payload['items'][1]['quantity'] = 2;
+        $sale = $this->postJson('/api/sales', $payload)->assertCreated()
+            ->assertJsonPath('sale.total', '39.00')
+            ->assertJsonPath('sale.total_quantity', 12)
+            ->assertJsonPath('sale.items.0.unit_price', '31.00')
+            ->json('sale');
+        $this->assertSame(0, $product->fresh()->stock_qty);
+
+        $product->update(['pack_size' => 8]);
+        $this->postJson("/api/sales/{$sale['id']}/refund", [
+            'reason' => 'Pack returned',
+            'items' => [['sale_item_id' => $sale['items'][0]['id'], 'quantity' => 1]],
+        ])->assertOk();
+        $this->assertSame(10, $product->fresh()->stock_qty);
+    }
+
     public function test_sale_is_always_attributed_to_authenticated_cashier(): void
     {
         $cashier = User::factory()->create(['role' => 'cashier']);
