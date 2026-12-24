@@ -148,6 +148,13 @@ class DashboardController extends Controller
             ->filter(fn ($product) => (int) $product->stock_qty <= (int) $product->min_stock_threshold)
             ->sortBy('stock_qty');
 
+        $outOfStockProducts = $products->whereNull('archived_at')->where('stock_qty', '<=', 0);
+        $outOfStockList = $outOfStockProducts->sortBy('name')->map(fn ($product) => [
+            'id' => $product->id,
+            'name' => $product->name,
+            'sku' => $product->sku,
+        ])->values();
+
         $expiringProducts = $products
             ->filter(
                 fn ($product) => $product->expiry_date
@@ -211,7 +218,7 @@ class DashboardController extends Controller
                 'voided_transactions' => $sales->where('status', 'voided')->count(),
                 'stock_value' => round((float) $products->sum(fn ($product) => $product->stock_qty * $product->cost_price), 2),
                 'low_stock_count' => $lowStockProducts->count(),
-                'out_of_stock_count' => $products->where('stock_qty', '<=', 0)->count(),
+                'out_of_stock_count' => $outOfStockProducts->count(),
                 'expiring_soon_count' => $expiringProducts->count(),
             ],
             'top_selling_products' => $topProducts->take(8)->values(),
@@ -221,6 +228,7 @@ class DashboardController extends Controller
             'peak_hours' => $peakHours,
             'monthly_revenue' => $monthlyRevenue,
             'low_stock_products' => $lowStockList,
+            'out_of_stock_products' => $outOfStockList,
             'expiring_products' => $expiringList,
             'recent_transactions' => $recentTransactions,
         ]);

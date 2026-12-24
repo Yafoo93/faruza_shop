@@ -138,6 +138,7 @@ function Dashboard() {
             <article className="stat-card warning">
               <span>Out of stock</span>
               <strong>{kpis.out_of_stock_count || 0}</strong>
+              {dashboard.out_of_stock_products?.length > 0 && <a href="#out-of-stock-products">View products</a>}
             </article>
           </section>
 
@@ -342,6 +343,21 @@ function Dashboard() {
               </div>
             </article>
           </section>
+          {dashboard.out_of_stock_products && (
+            <section className="panel" id="out-of-stock-products">
+              <div className="panel-heading"><h3>Out of stock products</h3></div>
+              <div className="compact-list">
+                {dashboard.out_of_stock_products.length === 0 ? (
+                  <p className="empty-state">No active products are out of stock.</p>
+                ) : dashboard.out_of_stock_products.map((product) => (
+                  <div className="compact-list-row" key={product.id}>
+                    <span><strong>{product.name}</strong><small>{product.sku}</small></span>
+                    <strong>Out of stock</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
     </div>
