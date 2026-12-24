@@ -3,6 +3,7 @@ import LowStockAlert from "./components/LowStockAlert";
 import OfflineNotice from "./components/OfflineNotice";
 import Audit from "./pages/Audit";
 import Customers from "./pages/Customers";
+import Categories from "./pages/Categories";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import Login from "./pages/Login";
@@ -16,6 +17,7 @@ import Users from "./pages/Users";
 function App() {
   const [user, setUser] = useState(null);
   const [activeView, setActiveView] = useState("pos");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [productsVersion, setProductsVersion] = useState(0);
 
   function handleLogin(nextUser) {
@@ -23,54 +25,75 @@ function App() {
     setActiveView(nextUser.role === "admin" ? "dashboard" : "pos");
   }
 
+  function navigate(view) {
+    setActiveView(view);
+    setMenuOpen(false);
+    window.scrollTo(0, 0);
+  }
+
   if (!user) return <Login onLogin={handleLogin} />;
 
   const isAdmin = user.role === "admin";
   const refreshProducts = () => setProductsVersion((version) => version + 1);
   const logout = () => {
+    setMenuOpen(false);
     localStorage.removeItem("token");
     setUser(null);
   };
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div>
-          <p className="eyebrow">F mart</p>
-          <h1>Stock Desk</h1>
+      <aside className={menuOpen ? "sidebar menu-open" : "sidebar"}>
+        <div className="sidebar-header">
+          <div>
+            <p className="eyebrow">F mart</p>
+            <h1>Stock Desk</h1>
+          </div>
+          <button
+            aria-controls="main-navigation sidebar-account"
+            aria-expanded={menuOpen}
+            className="mobile-menu-button"
+            onClick={() => setMenuOpen((open) => !open)}
+            type="button"
+          >
+            {menuOpen ? "Close menu" : "Menu"}
+          </button>
         </div>
 
-        <nav className="side-nav" aria-label="Main navigation">
+        <nav className="side-nav" id="main-navigation" aria-label="Main navigation">
           {isAdmin && (
             <button
               className={activeView === "dashboard" ? "active" : ""}
-              onClick={() => setActiveView("dashboard")}
+              onClick={() => navigate("dashboard")}
             >
               Dashboard
             </button>
           )}
           <button
             className={activeView === "pos" ? "active" : ""}
-            onClick={() => setActiveView("pos")}
+            onClick={() => navigate("pos")}
           >
             Cart
           </button>
           <button
             className={activeView === "products" ? "active" : ""}
-            onClick={() => setActiveView("products")}
+            onClick={() => navigate("products")}
           >
             Products
           </button>
           <button
             className={activeView === "sales" ? "active" : ""}
-            onClick={() => setActiveView("sales")}
+            onClick={() => navigate("sales")}
           >
             Sales
+          </button>
+          <button className={activeView === "categories" ? "active" : ""} onClick={() => navigate("categories")} type="button">
+            Categories
           </button>
           {isAdmin && (
             <button
               className={activeView === "customers" ? "active" : ""}
-              onClick={() => setActiveView("customers")}
+              onClick={() => navigate("customers")}
             >
               Customers
             </button>
@@ -78,7 +101,7 @@ function App() {
           {isAdmin && (
             <button
               className={activeView === "inventory" ? "active" : ""}
-              onClick={() => setActiveView("inventory")}
+              onClick={() => navigate("inventory")}
             >
               Inventory
             </button>
@@ -86,7 +109,7 @@ function App() {
           {isAdmin && (
             <button
               className={activeView === "restock" ? "active" : ""}
-              onClick={() => setActiveView("restock")}
+              onClick={() => navigate("restock")}
             >
               Restock
             </button>
@@ -94,7 +117,7 @@ function App() {
           {isAdmin && (
             <button
               className={activeView === "reports" ? "active" : ""}
-              onClick={() => setActiveView("reports")}
+              onClick={() => navigate("reports")}
             >
               Reports
             </button>
@@ -102,7 +125,7 @@ function App() {
           {isAdmin && (
             <button
               className={activeView === "audit" ? "active" : ""}
-              onClick={() => setActiveView("audit")}
+              onClick={() => navigate("audit")}
             >
               Audit
             </button>
@@ -110,14 +133,14 @@ function App() {
           {isAdmin && (
             <button
               className={activeView === "users" ? "active" : ""}
-              onClick={() => setActiveView("users")}
+              onClick={() => navigate("users")}
             >
               Users
             </button>
           )}
         </nav>
 
-        <div className="user-card">
+        <div className="user-card" id="sidebar-account">
           <div>
             <strong>{user.name}</strong>
             <span>{user.role}</span>
@@ -147,6 +170,7 @@ function App() {
         )}
 
         {activeView === "sales" && <Sales user={user} />}
+        {activeView === "categories" && <Categories user={user} />}
 
         {activeView === "customers" && isAdmin && <Customers />}
 

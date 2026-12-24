@@ -34,6 +34,17 @@ class CategoryManagementTest extends TestCase
         }
 
         $this->assertDatabaseCount('products', 2);
+
+        $category = Category::where('name', 'Beverages')->firstOrFail();
+        $this->patchJson("/api/categories/{$category->id}", ['name' => 'Drinks'])
+            ->assertOk()
+            ->assertJsonPath('name', 'Drinks');
+        $this->assertDatabaseMissing('products', ['category' => 'Beverages']);
+        $this->getJson("/api/categories/{$category->id}")
+            ->assertOk()
+            ->assertJsonCount(2)
+            ->assertJsonPath('0.name', 'Milo')
+            ->assertJsonMissingPath('0.cost_price');
     }
 
     public function test_product_rejects_a_category_that_has_not_been_created(): void

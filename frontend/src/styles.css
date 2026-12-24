@@ -103,6 +103,10 @@ button:disabled {
   font-size: 28px;
 }
 
+.mobile-menu-button {
+  display: none;
+}
+
 .side-nav {
   display: grid;
   align-content: start;
@@ -1243,8 +1247,32 @@ textarea {
     position: static;
   }
 
+  .sidebar-header {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  .mobile-menu-button {
+    background: transparent;
+    border: 1px solid #64748b;
+    border-radius: 8px;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .sidebar:not(.menu-open) .side-nav,
+  .sidebar:not(.menu-open) .user-card {
+    display: none;
+  }
+
   .side-nav {
-    overflow: visible;
+    max-height: 55vh;
+    overflow-y: auto;
     padding-right: 0;
   }
 

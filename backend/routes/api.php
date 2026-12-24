@@ -48,7 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sales/{sale}/refund', [SaleController::class, 'refund']);
     Route::post('/sales/{sale}/void', [SaleController::class, 'void']);
 
-    Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'destroy']);
+    Route::apiResource('categories', CategoryController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
     Route::apiResource('products', ProductController::class);
     Route::post('/products/{id}/restore', [ProductController::class, 'restore']);
     Route::post('/products/{id}/restock', [ProductController::class, 'restock']);

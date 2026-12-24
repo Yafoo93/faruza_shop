@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
-import { createCategory, deleteCategory, getCategories } from "../services/categories";
+import { createCategory, getCategories } from "../services/categories";
 
 const emptyProduct = {
   name: "",
@@ -112,23 +112,6 @@ function ProductList({ user, onProductsChanged }) {
       setError(err.response?.data?.message || "Could not create category.");
     } finally {
       setIsSavingCategory(false);
-    }
-  }
-
-  async function handleDeleteCategory(item) {
-    const confirmed = window.confirm(`Delete the category "${item.name}"?`);
-    if (!confirmed) return;
-
-    setError("");
-    setMessage("");
-
-    try {
-      await deleteCategory(item.id);
-      if (form.category === item.name) updateForm("category", "");
-      setMessage(`Category "${item.name}" deleted.`);
-      await fetchCategories();
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not delete category.");
     }
   }
 
@@ -329,25 +312,6 @@ function ProductList({ user, onProductsChanged }) {
             </button>
           </form>
 
-          {categoryOptions.length === 0 ? (
-            <p className="empty-state">No categories yet. Create the first category above.</p>
-          ) : (
-            <div className="category-list">
-              {categoryOptions.map((item) => (
-                <span className="category-chip" key={item.id}>
-                  {item.name}
-                  <button
-                    aria-label={`Delete ${item.name} category`}
-                    onClick={() => handleDeleteCategory(item)}
-                    title="Delete category"
-                    type="button"
-                  >
-                    &times;
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
         </section>
       )}
 
